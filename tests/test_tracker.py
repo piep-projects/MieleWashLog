@@ -208,11 +208,16 @@ class TestQueries(Base):
         self.assertEqual(progs[0]["count"], 3)
         self.assertEqual(len(self.rows()), 6)
         self.assertEqual(db.recent(self.path, DEV, 1)[0]["status"], db.STATUS_INCOMPLETE)
+        # WP-85: running number counts all records of the device, incomplete included
+        self.assertEqual(db.record_count(self.path, DEV), 6)
 
     def test_other_device_separate(self):
         self.status("off", t("07:00:00"))
         self._cycle(4)
         self.assertEqual(db.summary(self.path, "other", "2026-12-04")["today"]["count"], 0)
+        self.assertEqual(db.record_count(self.path, "other"), 0)
+        self.status("in_use", t("18:00:00"))
+        self.assertEqual(db.record_count(self.path, DEV), 2)  # running one included
 
 
 class TestConvert(unittest.TestCase):

@@ -4,7 +4,7 @@ const SECTIONS = ["running", "summary", "recent", "programs"];
 
 const I18N = {
   en: {
-    running: "Running", since: "since", left: "left", so_far: "so far",
+    running: "Running", since: "since", left: "left", so_far: "so far", cycle_no: "cycle no.", rpm: "rpm", today_word: "today",
     summary: "Consumption", today: "Today", month: "Month", year: "Year", previous_year: "Last year",
     cycles: "Cycles", energy: "Energy", water: "Water", runtime: "Runtime",
     recent: "Recent cycles", programs: "Per program · this year",
@@ -15,7 +15,7 @@ const I18N = {
     choose_entry: "Several washing machines: set entry_id in the card configuration.",
   },
   de: {
-    running: "Läuft", since: "seit", left: "noch", so_far: "bisher",
+    running: "Läuft", since: "seit", left: "noch", so_far: "bisher", cycle_no: "Waschgang Nr.", rpm: "U/min", today_word: "heute",
     summary: "Verbrauch", today: "Heute", month: "Monat", year: "Jahr", previous_year: "Vorjahr",
     cycles: "Waschgänge", energy: "Energie", water: "Wasser", runtime: "Laufzeit",
     recent: "Letzte Waschgänge", programs: "Je Programm · dieses Jahr",
@@ -132,6 +132,10 @@ class MieleWashLogCard extends HTMLElement {
     return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")} h`;
   }
 
+  _time(iso) {
+    return new Date(iso).toLocaleTimeString(this._lang(), { hour: "2-digit", minute: "2-digit" });
+  }
+
   _when(iso) {
     const d = new Date(iso);
     const lang = this._lang();
@@ -179,12 +183,18 @@ class MieleWashLogCard extends HTMLElement {
     const prog = this._entityValue("program");
     const temp = this._entityValue("target_temp_c");
     const spin = this._entityValue("spin_speed_rpm");
-    const head = [prog ? this._state("program", prog.state) : "", temp ? `${this._num(temp.state, 0)} °C` : "", spin ? this._num(spin.state, 0) : ""]
+    const head = [prog ? this._state("program", prog.state) : "", temp ? `${this._num(temp.state, 0)} °C` : "", spin ? `${this._num(spin.state, 0)} ${this._t("rpm")}` : ""]
       .filter(Boolean).join(" · ");
     const rem = this._entityValue("remaining_min");
     const phase = this._entityValue("phase");
+    // Progress = elapsed / (elapsed + remaining); omitted unless both are numbers (FDS WP-85).
+    const ela = this._entityValue("elapsed_min");
+    const e = ela ? Number(ela.state) : NaN;
+    const r = rem ? Number(rem.state) : NaN;
+    const pct = Number.isFinite(e) && Number.isFinite(r) && e + r > 0 ? Math.round((100 * e) / (e + r)) : null;
+    const bar = pct === null ? "" : `<div class="progress"><div style="width:${pct}%"></div></div>`;
     return `<div class="run">
-      <div class="row"><b>${esc(head || this._t("running"))}</b><span>${rem ? `${esc(this._t("left"))} ${this._num(rem.state, 0)} min` : ""}</span></div>
+      <div class="row"><b>${esc(head || this._t("running"))}</b><span>${rem ? `${esc(this._t("left"))} ${this._num(rem.state, 0)} min` : ""}</span></div>${bar}
       <div class="row muted"><span>${phase ? esc(this._state("phase", phase.state)) : ""}</span>
       <span>${esc(this._t("so_far"))} ${fmt("energy", 1, "kWh")} · ${fmt("water", 1, "L")}</span></div>
     </div>`;
@@ -234,10 +244,19 @@ class MieleWashLogCard extends HTMLElement {
     const state = this._hass.formatEntityState ? this._hass.formatEntityState(st) : st.state;
     if (st.state === "in_use") {
       const run = (this._data.washes || []).find((w) => w.status === "running");
-      return run ? `${state} · ${this._t("since")} ${new Date(run.start_time).toLocaleTimeString(this._lang(), { hour: "2-digit", minute: "2-digit" })}` : state;
+      if (!run) return state;
+      const no = this._data.records ? ` · ${this._t("cycle_no")} ${this._num(this._data.records, 0)}` : "";
+      return `${state} · ${this._t("since")} ${this._time(run.start_time)}${no}`;
     }
     const last = (this._data.washes || []).find((w) => w.status === "finished");
-    return last ? `${state} · ${this._t("last")} ${this._when(last.start_time)}` : state;
+    if (!last) return state;
+    const start = new Date(last.start_time);
+    const day = start.toDateString() === new Date().toDateString()
+      ? this._t("today_word")
+      : start.toLocaleDateString(this._lang(), { weekday: "short", day: "2-digit", month: "2-digit" });
+    const end = last.end_time ? `–${this._time(last.end_time)}` : "";
+    const prog = this._state("program", last.program);
+    return `${state} · ${this._t("last")} ${day} ${this._time(last.start_time)}${end}${prog ? ` (${prog})` : ""}`;
   }
 
   _render() {
@@ -253,7 +272,7 @@ class MieleWashLogCard extends HTMLElement {
     }
     const title = this._config.title || this._data?.title || "Miele Wash Log";
     this.shadowRoot.innerHTML = `<style>${MieleWashLogCard.css}</style><ha-card>
-      <div class="head"><ha-icon icon="mdi:washing-machine"></ha-icon><div><div class="title">${esc(title)}</div>
+      <div class="head"><ha-icon class="${this._entityValue("status")?.state === "in_use" ? "" : "off"}" icon="mdi:washing-machine"></ha-icon><div><div class="title">${esc(title)}</div>
       <div class="sub">${this._data && this._hass ? esc(this._subtitle()) : ""}</div></div></div>${body}</ha-card>`;
   }
 }
@@ -262,6 +281,9 @@ MieleWashLogCard.css = `
   ha-card { overflow: hidden; padding-bottom: 8px; }
   .head { display: flex; align-items: center; gap: 12px; padding: 16px 16px 12px; }
   .head ha-icon { color: var(--state-icon-color, var(--primary-color)); }
+  .head ha-icon.off { color: var(--disabled-text-color, var(--secondary-text-color)); }
+  .progress { height: 4px; margin: 6px 0; border-radius: 2px; background: var(--divider-color); overflow: hidden; }
+  .progress div { height: 100%; background: var(--primary-color); }
   .title { font-size: 17px; font-weight: 500; }
   .sub, .muted, .small, td:first-child, th { color: var(--secondary-text-color); }
   .sub { font-size: 13px; }

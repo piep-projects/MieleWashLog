@@ -184,7 +184,8 @@ def _register_services(hass: HomeAssistant) -> None:
         rt = _runtime(hass, call)
         today = dt_util.now().date().isoformat()
         data = await hass.async_add_executor_job(db.summary, rt.db_path, rt.device_id, today)
-        return {**_base(rt), "today": today, "summary": data}
+        records = await hass.async_add_executor_job(db.record_count, rt.db_path, rt.device_id)
+        return {**_base(rt), "today": today, "summary": data, "records": records}
 
     async def get_recent(call: ServiceCall) -> ServiceResponse:
         rt = _runtime(hass, call)

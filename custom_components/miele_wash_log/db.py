@@ -224,6 +224,14 @@ def summary(path: str, device_id: str, today: str) -> dict[str, Any]:
         }
 
 
+def record_count(path: str, device_id: str) -> int:
+    """Number of records of a device in all states, running one included (FDS WP-85)."""
+    with closing(_connect(path)) as conn:
+        return int(conn.execute(
+            "SELECT COUNT(*) FROM washes WHERE device_id = ?", (device_id,)
+        ).fetchone()[0])
+
+
 def recent(path: str, device_id: str, limit: int) -> list[dict[str, Any]]:
     """Latest records of all states, newest first (FDS WP-65)."""
     with closing(_connect(path)) as conn:
