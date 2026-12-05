@@ -2,6 +2,7 @@
   "domain": "miele_wash_log",
   "name": "Miele Wash Log",
   "after_dependencies": ["lovelace", "miele"],
+  "categories": ["appliances_cleaning.laundry"],
   "codeowners": ["@piep-projects"],
   "config_flow": true,
   "dependencies": ["http"],
@@ -10,5 +11,5 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/piep-projects/MieleWashLog/issues",
   "requirements": [],
-  "version": "0.2.0"
+  "version": "0.2.1"
 }
