@@ -1,0 +1,14 @@
+{
+  "domain": "miele_wash_log",
+  "name": "Miele Wash Log",
+  "after_dependencies": ["lovelace", "miele"],
+  "codeowners": ["@piep-projects"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/piep-projects/MieleWashLog",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/piep-projects/MieleWashLog/issues",
+  "requirements": [],
+  "version": "0.2.0"
+}

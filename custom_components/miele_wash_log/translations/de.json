@@ -1,0 +1,57 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Waschmaschine wählen",
+        "description": "Jeder Waschgang dieser Miele-Waschmaschine bzw. dieses Waschtrockners wird protokolliert.",
+        "data": {
+          "device_id": "Waschmaschine"
+        }
+      }
+    },
+    "abort": {
+      "no_devices": "Keine Miele-Waschmaschine gefunden. Richte zuerst die Miele-Integration ein.",
+      "already_configured": "Alle Miele-Waschmaschinen sind bereits eingerichtet."
+    }
+  },
+  "services": {
+    "get_summary": {
+      "name": "Summen abrufen",
+      "description": "Anzahl, Energie, Wasser und Laufzeit beendeter Waschgänge für heute, diesen Monat, dieses Jahr und das Vorjahr.",
+      "fields": {
+        "entry_id": {
+          "name": "Waschmaschine",
+          "description": "Konfigurationseintrag; nur nötig, wenn mehrere eingerichtet sind."
+        }
+      }
+    },
+    "get_recent": {
+      "name": "Letzte Waschgänge abrufen",
+      "description": "Die letzten Waschgänge, neueste zuerst, einschließlich unvollständiger.",
+      "fields": {
+        "entry_id": {
+          "name": "Waschmaschine",
+          "description": "Konfigurationseintrag; nur nötig, wenn mehrere eingerichtet sind."
+        },
+        "limit": {
+          "name": "Anzahl",
+          "description": "Anzahl der Waschgänge."
+        }
+      }
+    },
+    "get_by_program": {
+      "name": "Je Programm abrufen",
+      "description": "Anzahl und Durchschnitte je Programm im laufenden Jahr.",
+      "fields": {
+        "entry_id": {
+          "name": "Waschmaschine",
+          "description": "Konfigurationseintrag; nur nötig, wenn mehrere eingerichtet sind."
+        }
+      }
+    },
+    "get_entries": {
+      "name": "Waschmaschinen abrufen",
+      "description": "Eingerichtete Waschmaschinen und ihre Miele-Entitäten."
+    }
+  }
+}

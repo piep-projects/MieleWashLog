@@ -1,0 +1,30 @@
+get_summary:
+  fields:
+    entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: miele_wash_log
+get_recent:
+  fields:
+    entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: miele_wash_log
+    limit:
+      required: false
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 500
+          mode: box
+get_by_program:
+  fields:
+    entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: miele_wash_log
+get_entries:

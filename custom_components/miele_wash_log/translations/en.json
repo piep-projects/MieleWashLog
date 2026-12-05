@@ -1,0 +1,57 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choose washing machine",
+        "description": "Every wash cycle of this Miele washing machine or washer-dryer will be logged.",
+        "data": {
+          "device_id": "Washing machine"
+        }
+      }
+    },
+    "abort": {
+      "no_devices": "No Miele washing machine found. Set up the Miele integration first.",
+      "already_configured": "All Miele washing machines are already set up."
+    }
+  },
+  "services": {
+    "get_summary": {
+      "name": "Get summary",
+      "description": "Count, energy, water and runtime of finished cycles for today, this month, this year and last year.",
+      "fields": {
+        "entry_id": {
+          "name": "Washing machine",
+          "description": "Config entry; optional if only one is set up."
+        }
+      }
+    },
+    "get_recent": {
+      "name": "Get recent cycles",
+      "description": "Latest wash cycles, newest first, including incomplete ones.",
+      "fields": {
+        "entry_id": {
+          "name": "Washing machine",
+          "description": "Config entry; optional if only one is set up."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "Number of cycles."
+        }
+      }
+    },
+    "get_by_program": {
+      "name": "Get per program",
+      "description": "Count and averages per program for the current year.",
+      "fields": {
+        "entry_id": {
+          "name": "Washing machine",
+          "description": "Config entry; optional if only one is set up."
+        }
+      }
+    },
+    "get_entries": {
+      "name": "Get washing machines",
+      "description": "Configured washing machines and their Miele entities."
+    }
+  }
+}

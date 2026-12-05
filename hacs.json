@@ -1,0 +1,7 @@
+{
+  "name": "Miele Wash Log",
+  "render_readme": true,
+  "homeassistant": "2026.11.3",
+  "zip_release": true,
+  "filename": "miele_wash_log.zip"
+}
