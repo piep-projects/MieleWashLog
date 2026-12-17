@@ -68,6 +68,15 @@ class WashTracker:
         self._last_status: str | None = None
         self._resolved_startup = False
         self._running: dict[str, Any] | None = None
+        # Value of the running cycle kept out of the totals, per kind (WP-72).
+        self._held: dict[str, float] = {}
+
+    def totals(self) -> dict[str, float]:
+        """Running totals for the energy dashboard (FDS WP-70..72)."""
+        return {
+            kind: round(total - self._held.get(kind, 0.0), 3)
+            for kind, total in db.totals(self._db, self._device_id).items()
+        }
 
     @property
     def running_id(self) -> int | None:
@@ -147,6 +156,7 @@ class WashTracker:
             return
         rec = self._running
         self._running = None
+        self._held.clear()
         start = datetime.fromisoformat(rec["start_time"])
         fields = {f: convert(f, snap.get(f)) for f in db.END_FIELDS}
         fields["status_after"] = status_after
@@ -170,7 +180,28 @@ class WashTracker:
             self._running[armed_key] = 1
         elif not self._running.get(armed_key):
             return
+        self._hold_start_jump(kind, value)
         db.set_consumption(self._db, self._running["id"], kind, value)
+
+    def _hold_start_jump(self, kind: str, value: float) -> None:
+        """Keep the start jump out of the totals (FDS WP-72).
+
+        At the start a sensor may go 0 -> end value of the previous cycle
+        -> 0. The record itself is right in the end, but the totals are
+        published live. So the first value after 0 is held back if it equals
+        the previous cycle's end value, until the next value or the end.
+        """
+        assert self._running is not None
+        column = {"energy": "energy_kwh", "water": "water_l"}[kind]
+        is_jump = (
+            value > 0
+            and not self._running.get(column)
+            and value == db.previous_consumption(
+                self._db, self._device_id, self._running["id"], kind
+            )
+        )
+        self._held[kind] = value if is_jump else 0.0
+        self._running[column] = 0.0 if is_jump else value
 
     def on_failure(self, raw: Any) -> None:
         """Problem sensor changed: remember a failure during the cycle."""

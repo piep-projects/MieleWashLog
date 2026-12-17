@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,7 @@ import voluptuous as vol
 
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import (
     Event,
     EventStateChangedData,
@@ -41,6 +43,8 @@ from .tracker import WashTracker
 
 _LOGGER = logging.getLogger(__name__)
 
+PLATFORMS = [Platform.SENSOR]
+
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 SERVICE_SCHEMA = vol.Schema(
@@ -62,6 +66,8 @@ class EntryRuntime:
         self.entities: dict[str, str] = {}
         self.tracker = WashTracker(db_path, self.device_id)
         self.lock = asyncio.Lock()
+        self.totals: dict[str, float] = {}
+        self.total_listeners: list[Callable[[], None]] = []
 
     def _raw(self, role: str) -> str | None:
         entity_id = self.entities.get(role)
@@ -73,11 +79,20 @@ class EntryRuntime:
         end = {field: self._raw(role) for role, field in END_ROLE_MAP.items()}
         return start, end
 
+    async def update_totals(self) -> None:
+        """Refresh the energy/water totals and tell the sensors (FDS WP-70)."""
+        totals = await self.hass.async_add_executor_job(self.tracker.totals)
+        if totals != self.totals:
+            self.totals = totals
+            for listener in self.total_listeners:
+                listener()
+
     async def run(self, func: Any, *args: Any) -> None:
         """Run a tracker call in the executor, in event order."""
         async with self.lock:
             try:
                 await self.hass.async_add_executor_job(func, *args)
+                await self.update_totals()
             except Exception:  # noqa: BLE001 - keep tracking alive
                 _LOGGER.exception("Wash tracking failed")
 
@@ -99,6 +114,7 @@ class EntryRuntime:
                 await self.hass.async_add_executor_job(
                     self.tracker.on_status, status, when, start, end
                 )
+                await self.update_totals()
             except Exception:  # noqa: BLE001 - keep tracking alive
                 _LOGGER.exception("Wash tracking failed")
 
@@ -119,7 +135,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     rt.entities = resolve_entities(hass, rt.device_id)
     if "status" not in rt.entities:
         _LOGGER.warning("Miele status sensor for device %s not found", rt.device_id)
+    await rt.update_totals()
     hass.data[DOMAIN][entry.entry_id] = rt
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     role_of = {eid: role for role, eid in rt.entities.items()}
 
@@ -147,6 +165,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
     hass.data[DOMAIN].pop(entry.entry_id, None)
     return True
 

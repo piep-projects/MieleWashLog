@@ -220,6 +220,59 @@ class TestQueries(Base):
         self.assertEqual(db.record_count(self.path, DEV), 2)  # running one included
 
 
+class TestTotals(Base):
+    """Live totals for the energy dashboard (WP-70..72)."""
+
+    def _run(self, day, values):
+        """One cycle with the sensor at 0 on begin; returns the totals seen."""
+        self.status("in_use", t("08:16:21", day=day))
+        seen = [self.trk.totals()["water"]]
+        for v in values:
+            self.trk.on_consumption("water", v)
+            seen.append(self.trk.totals()["water"])
+        self.status("program_ended", t("09:00:00", day=day))
+        seen.append(self.trk.totals()["water"])
+        return seen
+
+    def test_start_jump_after_begin_is_not_published(self):
+        """Measured 2026-12-14: 0 -> 23.646 (previous end value) -> 0."""
+        self.status("off", t("07:00:00"))
+        self.assertEqual(self.trk.totals()["water"], 0)
+        self._run(4, ["1.019", "23.646"])
+        seen = self._run(14, ["23.646", "0", "1.019", "23.353"])
+        self.assertEqual(seen, [23.646, 23.646, 23.646, 24.665, 46.999, 46.999])
+
+    def test_same_end_value_as_previous_cycle_counts(self):
+        self.status("off", t("07:00:00"))
+        self._run(4, ["10"])
+        self.assertEqual(self._run(5, ["4", "10"]), [10, 14, 20, 20])
+        # reported in a single step: held while running, counted at the end
+        self.assertEqual(self._run(6, ["10"]), [20, 20, 30])
+
+    def test_energy_start_jump(self):
+        self.status("off", t("07:00:00"))
+        self.status("in_use", t("08:00:00"))
+        self.trk.on_consumption("energy", "0.808")
+        self.status("program_ended", t("09:00:00"))
+        self.status("in_use", t("10:00:00"))
+        seen = []
+        for v in ("0.808", "0", "0.001", "0.5"):
+            self.trk.on_consumption("energy", v)
+            seen.append(self.trk.totals()["energy"])
+        self.assertEqual(seen, [0.808, 0.808, 0.809, 1.308])
+        self.assertEqual(self.trk.totals()["water"], 0)
+
+    def test_incomplete_counts_and_restart_keeps_total(self):
+        self.status("off", t("07:00:00"))
+        self.status("in_use", t("08:00:00"))
+        self.trk.on_consumption("water", "7")
+        trk2 = tr.WashTracker(self.path, DEV)
+        self.assertEqual(trk2.totals()["water"], 7)
+        trk2.on_status("off", t("10:00:00"), START_SNAP, END_SNAP)
+        self.assertEqual(trk2.totals()["water"], 7)
+        self.assertEqual(tr.WashTracker(self.path, "other").totals()["water"], 0)
+
+
 class TestConvert(unittest.TestCase):
     def test_convert(self):
         self.assertIsNone(tr.convert("target_temp_c", "unavailable"))

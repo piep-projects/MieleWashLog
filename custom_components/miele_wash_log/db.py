@@ -232,6 +232,28 @@ def record_count(path: str, device_id: str) -> int:
         ).fetchone()[0])
 
 
+def totals(path: str, device_id: str) -> dict[str, float]:
+    """Energy and water of all records in all states, running one included (FDS WP-70)."""
+    with closing(_connect(path)) as conn:
+        row = conn.execute(
+            "SELECT COALESCE(SUM(energy_kwh), 0) AS energy, COALESCE(SUM(water_l), 0) AS water "
+            "FROM washes WHERE device_id = ?",
+            (device_id,),
+        ).fetchone()
+    return {"energy": float(row["energy"]), "water": float(row["water"])}
+
+
+def previous_consumption(path: str, device_id: str, wash_id: int, kind: str) -> float | None:
+    """Energy/water of the record right before ``wash_id`` (FDS WP-72)."""
+    with closing(_connect(path)) as conn:
+        row = conn.execute(
+            "SELECT energy_kwh AS energy, water_l AS water FROM washes "
+            "WHERE device_id = ? AND id < ? ORDER BY id DESC LIMIT 1",
+            (device_id, wash_id),
+        ).fetchone()
+    return row[kind] if row else None
+
+
 def recent(path: str, device_id: str, limit: int) -> list[dict[str, Any]]:
     """Latest records of all states, newest first (FDS WP-65)."""
     with closing(_connect(path)) as conn:

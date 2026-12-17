@@ -14,6 +14,16 @@
       "already_configured": "All Miele washing machines are already set up."
     }
   },
+  "entity": {
+    "sensor": {
+      "energy_total": {
+        "name": "Energy total"
+      },
+      "water_total": {
+        "name": "Water total"
+      }
+    }
+  },
   "services": {
     "get_summary": {
       "name": "Get summary",

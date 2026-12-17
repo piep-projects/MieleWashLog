@@ -49,19 +49,33 @@ recent_limit: 5
 Texts follow the Home Assistant language (English, German); programme and phase names use
 the Miele integration's translations.
 
+## Energy dashboard
+
+Each machine gets two sensors, shown on its Miele device: **Energy total** (kWh) and **Water
+total** (L). They grow while a cycle is running and leave out the jump at programme start.
+
+Add them under *individual devices* of the energy dashboard (electricity and water). If you
+have a meter for the whole house, do not add the machine as a second water source: its
+consumption is already part of the meter reading.
+
+- The dashboard shows consumption from the installation of version 0.3.0 on; earlier cycles
+  are not added.
+- The sensors include `incomplete` cycles, so they can be higher than the totals in the card.
+
 ## How cycles are detected
 
 - **Start**: machine status changes **to** `in_use`. **End**: status changes **away from**
   `in_use`.
 - `unknown` / `unavailable` (e.g. a cloud outage) does not end a cycle.
-- Only `finished` cycles count in totals. A cycle that was running when Home Assistant
+- Only `finished` cycles count in the card's totals. A cycle that was running when Home Assistant
   restarted continues if the machine is still running, otherwise it is marked
   `incomplete` and shown but not counted.
 - Averages per programme use only cycles that have that value; the count includes all.
 
 **Known limitations**
 
-- Pausing a programme (status leaves `in_use`) currently splits it into two records.
+- Pausing a programme (status leaves `in_use`) currently splits it into two records. The
+  second one usually has no consumption values, so that part is missing from all totals.
 - Aborted programmes are not yet detected; they are recorded as `finished`.
 - Old cycles are not imported. Records cannot be edited or deleted.
 
@@ -81,6 +95,10 @@ und Jahr, die letzten Waschgänge und Durchschnitte je Programm in einer Lovelac
 Installation über HACS als benutzerdefiniertes Repository (siehe oben), danach unter
 *Einstellungen → Geräte & Dienste* „Miele Wash Log“ hinzufügen und die Maschine wählen.
 Die Karte spricht Deutsch, wenn Home Assistant auf Deutsch eingestellt ist.
+
+Für das Energie-Dashboard gibt es je Maschine die Sensoren „Energie gesamt“ und „Wasser gesamt“.
+Trage sie dort bei den einzelnen Geräten (Strom und Wasser) ein. Gezählt wird ab der
+Installation von Version 0.3.0.
 
 ## License
 

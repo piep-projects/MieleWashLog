@@ -14,6 +14,16 @@
       "already_configured": "Alle Miele-Waschmaschinen sind bereits eingerichtet."
     }
   },
+  "entity": {
+    "sensor": {
+      "energy_total": {
+        "name": "Energie gesamt"
+      },
+      "water_total": {
+        "name": "Wasser gesamt"
+      }
+    }
+  },
   "services": {
     "get_summary": {
       "name": "Summen abrufen",
